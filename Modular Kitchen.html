@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MODULAR — Cocina modular</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #0a0a0a;
+    --paper: #f5f4f1;
+    --paper-2: #ebeae6;
+    --line: #cdccc6;
+    --muted: #8a8a86;
+    --accent: oklch(0.86 0.17 92);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Inter Tight', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    /* tall page so we can scroll. ~600vh allows ~24 steps at 240px */
+    height: 600vh;
+    overflow-x: hidden;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .sticky {
+    position: sticky; top: 0;
+    height: 100vh;
+    overflow: hidden;
+    background: var(--paper);
+  }
+
+  /* ===== Top nav ===== */
+  .nav {
+    position: absolute; inset: 0 0 auto 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 28px;
+    pointer-events: none;
+    mix-blend-mode: difference;
+    color: var(--paper);
+  }
+  .nav > * { pointer-events: auto; }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 600; letter-spacing: 0.18em; font-size: 13px;
+  }
+  .brand .dot {
+    width: 9px; height: 9px; background: currentColor;
+    transform: rotate(45deg);
+  }
+  .nav-links {
+    display: flex; gap: 28px;
+    font-size: 11px; letter-spacing: 0.18em; font-weight: 500;
+    text-transform: uppercase;
+  }
+  .nav-links a { color: inherit; text-decoration: none; }
+  .nav-links a:hover { opacity: 0.5; }
+  .nav-right {
+    font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .nav-right .lang span { opacity: 0.5; }
+
+  /* ===== Corner ticks ===== */
+  .tick {
+    position: absolute;
+    width: 10px; height: 10px;
+    z-index: 40;
+    mix-blend-mode: difference;
+    color: var(--paper);
+  }
+  .tick.tl { top: 78px; left: 22px; border-top: 1px solid currentColor; border-left: 1px solid currentColor; }
+  .tick.tr { top: 78px; right: 22px; border-top: 1px solid currentColor; border-right: 1px solid currentColor; }
+  .tick.bl { bottom: 78px; left: 22px; border-bottom: 1px solid currentColor; border-left: 1px solid currentColor; }
+  .tick.br { bottom: 78px; right: 22px; border-bottom: 1px solid currentColor; border-right: 1px solid currentColor; }
+
+  /* ===== Combo readout ===== */
+  .combo {
+    position: absolute;
+    top: 86px; left: 32px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.18em;
+    text-transform: uppercase;
+    z-index: 30;
+    mix-blend-mode: difference;
+    color: var(--paper);
+    opacity: 0.7;
+  }
+  .combo .num {
+    font-weight: 600;
+    font-size: 13px;
+    display: inline-block; min-width: 70px;
+    opacity: 1;
+  }
+
+  /* ===== Hero title ===== */
+  .hero-title {
+    position: absolute;
+    left: 32px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    pointer-events: none;
+    mix-blend-mode: difference;
+    color: var(--paper);
+  }
+  .hero-title h1 {
+    font-weight: 300;
+    font-size: clamp(44px, 6.8vw, 108px);
+    line-height: 0.92;
+    letter-spacing: -0.04em;
+    max-width: 14ch;
+  }
+  .hero-title h1 em {
+    font-style: italic;
+    font-weight: 400;
+  }
+  .hero-title .sub {
+    margin-top: 18px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase;
+    max-width: 40ch;
+    line-height: 1.7;
+    opacity: 0.85;
+  }
+
+  /* ===== Stage / columns ===== */
+  .stage {
+    position: absolute;
+    top: 88px; left: 32px; right: 32px; bottom: 92px;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 4px;
+    z-index: 1;
+  }
+  .col {
+    position: relative;
+    overflow: hidden;
+    background: var(--paper-2);
+    border: 1px solid var(--line);
+  }
+  .row-window {
+    position: absolute; left: 0; right: 0;
+    overflow: hidden;
+  }
+  .row-window:not(:last-child) {
+    border-bottom: 1px solid rgba(10,10,10,0.18);
+  }
+  .row-track {
+    position: absolute; left: 0; right: 0; top: 0;
+    transition: transform 700ms cubic-bezier(.7, 0, .2, 1);
+    will-change: transform;
+  }
+  .module {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+  }
+  .module img {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .lbl {
+    position: absolute;
+    left: 6px; top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8.5px; letter-spacing: 0.10em;
+    text-transform: uppercase;
+    color: var(--ink);
+    background: var(--paper);
+    padding: 3px 5px;
+    border: 1px solid var(--line);
+    z-index: 3;
+    white-space: nowrap;
+  }
+
+  .col-idx {
+    position: absolute;
+    left: 6px; bottom: 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px; letter-spacing: 0.16em;
+    color: var(--ink);
+    z-index: 4;
+    background: var(--paper);
+    padding: 2px 5px;
+    border: 1px solid var(--line);
+  }
+
+  /* ===== HUD bottom ===== */
+  .hud {
+    position: absolute; left: 32px; right: 32px; bottom: 22px;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    z-index: 40;
+    mix-blend-mode: difference;
+    color: var(--paper);
+  }
+  .hud-meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.16em;
+    text-transform: uppercase;
+    line-height: 1.7;
+  }
+  .hud-meta .k { opacity: 0.5; }
+  .hud-actions { display: flex; gap: 12px; align-items: flex-end; mix-blend-mode: normal; }
+
+  .scroll-down {
+    display: flex; flex-direction: column; align-items: flex-start;
+    gap: 8px; padding: 0 6px;
+  }
+  .scroll-down .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  .scroll-line {
+    width: 1px; height: 48px;
+    background: rgba(255,255,255,0.3);
+    position: relative; overflow: hidden;
+  }
+  .scroll-line::after {
+    content: '';
+    position: absolute; left: 0; width: 100%; height: 50%;
+    top: -50%;
+    background: var(--paper);
+    animation: scrollPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes scrollPulse {
+    0% { top: -50%; }
+    100% { top: 100%; }
+  }
+
+  .btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 0.18em;
+    text-transform: uppercase;
+    padding: 13px 18px;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+    display: inline-flex; align-items: center; gap: 12px;
+    transition: background 140ms ease, color 140ms ease;
+  }
+  .btn:hover { background: var(--ink); color: var(--paper); }
+  .btn-accent { background: var(--accent); }
+  .btn-accent:hover { background: var(--ink); color: var(--accent); }
+  .btn .x { font-size: 14px; line-height: 0; }
+
+  /* ===== Right rail ===== */
+  .rail {
+    position: absolute;
+    right: 28px; top: 50%;
+    transform: translateY(-50%);
+    z-index: 10;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    pointer-events: none;
+    mix-blend-mode: difference;
+    color: var(--paper);
+  }
+  .rail .v {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; letter-spacing: 0.24em;
+    opacity: 0.6;
+    text-transform: uppercase;
+  }
+  .progress {
+    width: 1px; height: 140px;
+    background: rgba(255,255,255,0.25);
+    position: relative;
+  }
+  .progress .fill {
+    position: absolute; left: 0; top: 0;
+    width: 1px; height: 0;
+    background: currentColor;
+    transition: height 200ms ease;
+  }
+
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: repeat(4, 1fr); }
+    .nav-links { display: none; }
+    .hero-title h1 { font-size: 52px; }
+    .combo { font-size: 9px; }
+  }
+  @media (max-width: 600px) {
+    .stage { grid-template-columns: repeat(3, 1fr); }
+    .hud-meta { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sticky">
+  <div class="tick tl"></div>
+  <div class="tick tr"></div>
+  <div class="tick bl"></div>
+  <div class="tick br"></div>
+
+  <nav class="nav">
+    <div class="brand">
+      <span class="dot"></span>
+      <span>MODULAR</span>
+    </div>
+    <div class="nav-links">
+      <a href="#">Cocinas</a>
+      <a href="#">Sistema</a>
+      <a href="#">Materiales</a>
+      <a href="#">Estudio</a>
+      <a href="#">Contacto</a>
+    </div>
+    <div class="nav-right mono">
+      <span class="lang">ES <span>/ EN</span></span>
+    </div>
+  </nav>
+
+  <div class="combo mono">
+    Combinación · <span class="num" id="comboNum">000001</span>
+    <span style="margin-left:14px;" id="comboTotal">/ Posibles 0</span>
+  </div>
+
+  <div class="hero-title">
+    <h1>Cada scroll,<br/>una <em>cocina</em><br/>distinta.</h1>
+    <div class="sub">Sistema modular — 6 columnas, 3 franjas, infinitas combinaciones.</div>
+  </div>
+
+  <div class="rail">
+    <span class="v">Mezcla</span>
+    <div class="progress"><div class="fill" id="progFill"></div></div>
+    <span class="v">Aleatoria</span>
+  </div>
+
+  <main class="stage" id="stage"></main>
+
+  <div class="hud">
+    <div class="hud-meta">
+      <div><span class="k">SET</span>&nbsp;&nbsp;KITCHEN.LINEAR.V03</div>
+      <div><span class="k">REF</span>&nbsp;&nbsp;MOD-KIT-2026</div>
+      <div><span class="k">SCROLL</span>&nbsp;&nbsp;<span id="scrollPct">0%</span></div>
+    </div>
+    <div class="hud-actions">
+      <div class="scroll-down">
+        <span class="label">Scroll down</span>
+        <div class="scroll-line"></div>
+      </div>
+      <button class="btn btn-accent" id="randBtn">
+        <span>Aleatorizar</span>
+        <span class="x">⤬</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ============ MODULE LIBRARY ============
+  // 3 franjas: 0 = ALACENA (upper cabinets) — 32%
+  //            1 = ENCIMERA + FRENTE BASE — 46%
+  //            2 = ZÓCALO + SUELO — 22%
+  // Imágenes desde Unsplash (cropped via URL params, recortadas verticalmente
+  // para encajar en cada franja).
+
+  const ROW_HEIGHTS = [0.34, 0.44, 0.22];
+
+  // Helper: picsum.photos with deterministic seed → always returns a valid image,
+  // and a different image for every distinct seed.
+  function px(seed, w, h) {
+    return `https://picsum.photos/seed/${seed}/${w}/${h}`;
+  }
+
+  // Distinct seed per (row, code) → distinct image per module.
+  const ROWS = [
+    // ===== Row 0 — ALACENA / FRENTES ALTOS =====
+    [
+      { code:'AL01', name:'ROBLE NATURAL',    seed:'mod-al01-roble' },
+      { code:'AL02', name:'LACA BLANCA',      seed:'mod-al02-blanco' },
+      { code:'AL03', name:'LACA NEGRA',       seed:'mod-al03-negro' },
+      { code:'AL04', name:'NOGAL FUMÉ',       seed:'mod-al04-nogal' },
+      { code:'AL05', name:'ABIERTO · LIBROS', seed:'mod-al05-libros' },
+      { code:'AL06', name:'PERSIANA ALU',     seed:'mod-al06-alu' },
+      { code:'AL07', name:'CAÑA TRENZADA',    seed:'mod-al07-rattan' },
+      { code:'AL08', name:'VIDRIO REEDED',    seed:'mod-al08-vidrio' },
+      { code:'AL09', name:'METAL NEGRO',      seed:'mod-al09-metal' },
+      { code:'AL10', name:'LACA OLIVA',       seed:'mod-al10-oliva' }
+    ],
+    // ===== Row 1 — ENCIMERA + BASE =====
+    [
+      { code:'EB01', name:'MÁRMOL CALACATTA', seed:'mod-eb01-marmol' },
+      { code:'EB02', name:'CUARZO NEGRO',     seed:'mod-eb02-cuarzo' },
+      { code:'EB03', name:'ACERO INOX',       seed:'mod-eb03-acero' },
+      { code:'EB04', name:'HORMIGÓN PULIDO',  seed:'mod-eb04-hormigon' },
+      { code:'EB05', name:'ROBLE MACIZO',     seed:'mod-eb05-roble' },
+      { code:'EB06', name:'TERRAZZO ITALIANO',seed:'mod-eb06-terrazzo' },
+      { code:'EB07', name:'TRAVERTINO ROMA',  seed:'mod-eb07-travertino' },
+      { code:'EB08', name:'CERÁMICA NEGRA',   seed:'mod-eb08-ceramica' },
+      { code:'EB09', name:'GRANITO',          seed:'mod-eb09-granito' },
+      { code:'EB10', name:'NOGAL OLEO',       seed:'mod-eb10-nogal' }
+    ],
+    // ===== Row 2 — ZÓCALO + SUELO =====
+    [
+      { code:'ZS01', name:'PARQUET ESPIGA',   seed:'mod-zs01-parquet' },
+      { code:'ZS02', name:'MICROCEMENTO',     seed:'mod-zs02-micro' },
+      { code:'ZS03', name:'TARIMA ROBLE',     seed:'mod-zs03-tarima' },
+      { code:'ZS04', name:'BALDOSA HIDRO',    seed:'mod-zs04-hidro' },
+      { code:'ZS05', name:'PIEDRA NATURAL',   seed:'mod-zs05-piedra' },
+      { code:'ZS06', name:'TERRAZZO SUELO',   seed:'mod-zs06-terrazzo' },
+      { code:'ZS07', name:'GRES NEGRO',       seed:'mod-zs07-gres' },
+      { code:'ZS08', name:'LISTÓN NOGAL',     seed:'mod-zs08-listón' }
+    ]
+  ];
+
+  const COLS = 6;
+
+  // ============ Build columns ============
+  const stage = document.getElementById('stage');
+
+  // phases[col][row] = which module index this column starts at for that row
+  let phases = [];
+  function regenPhases() {
+    phases = [];
+    for (let c = 0; c < COLS; c++) {
+      phases.push([
+        Math.floor(Math.random() * ROWS[0].length),
+        Math.floor(Math.random() * ROWS[1].length),
+        Math.floor(Math.random() * ROWS[2].length)
+      ]);
+    }
+  }
+  regenPhases();
+
+  // For each (col, row), we render a row-window with a track.
+  // The track is a vertical stack of all modules in that row's catalog,
+  // but we duplicate the list 3x to allow seamless wrap on translate.
+  // Translation is in % of single-module height: -((phase+step) * 100/CATALOG_LEN) %
+  // Actually simpler: we keep a single copy and animate by index*100% of row height.
+  // For wrap, we just use modulo on (phase+step) when computing transform.
+
+  const colEls = [];
+
+  for (let c = 0; c < COLS; c++) {
+    const col = document.createElement('div');
+    col.className = 'col';
+
+    const rowWindows = [];
+    let topPct = 0;
+    for (let r = 0; r < 3; r++) {
+      const heightPct = ROW_HEIGHTS[r] * 100;
+      const win = document.createElement('div');
+      win.className = 'row-window';
+      win.style.top = topPct + '%';
+      win.style.height = heightPct + '%';
+      topPct += heightPct;
+
+      const track = document.createElement('div');
+      track.className = 'row-track';
+
+      // Build all modules of this catalog stacked
+      ROWS[r].forEach((mod, i) => {
+        const slot = document.createElement('div');
+        slot.className = 'module';
+        slot.style.height = '100%';
+        slot.style.position = 'relative';
+
+        const img = document.createElement('img');
+        img.loading = 'lazy';
+        img.src = px(mod.seed, 380, Math.round(380 * ROW_HEIGHTS[r] * 1.4));
+        img.alt = mod.name;
+        slot.appendChild(img);
+
+        const lbl = document.createElement('div');
+        lbl.className = 'lbl';
+        lbl.textContent = mod.code + ' · ' + mod.name;
+        slot.appendChild(lbl);
+
+        if (r === 2) {
+          const idx = document.createElement('div');
+          idx.className = 'col-idx';
+          idx.textContent = 'C' + String(c+1).padStart(2,'0') + '/06';
+          slot.appendChild(idx);
+        }
+
+        track.appendChild(slot);
+      });
+
+      win.appendChild(track);
+      col.appendChild(win);
+      rowWindows.push({ win, track, count: ROWS[r].length });
+    }
+
+    stage.appendChild(col);
+    colEls.push({ col, rowWindows });
+  }
+
+  // ============ Scroll-driven animation ============
+  const STEP_PX = 220;
+  let currentStep = -1;
+
+  function updateFromScroll() {
+    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const sy = window.scrollY;
+    const pct = Math.max(0, Math.min(1, sy / max));
+    document.getElementById('scrollPct').textContent = Math.round(pct*100) + '%';
+    document.getElementById('progFill').style.height = (pct*100) + '%';
+
+    const step = Math.floor(sy / STEP_PX);
+    if (step !== currentStep) {
+      currentStep = step;
+      applyStep(step);
+    }
+
+    const combo = ((step + 1) * 7 + (phaseSeed * 13)) % 999999;
+    document.getElementById('comboNum').textContent = String(combo).padStart(6,'0');
+  }
+
+  let phaseSeed = 1;
+
+  function applyStep(step) {
+    for (let c = 0; c < COLS; c++) {
+      const ph = phases[c];
+      const { rowWindows } = colEls[c];
+      for (let r = 0; r < 3; r++) {
+        const total = rowWindows[r].count;
+        // Direction: row 0 scrolls one way, row 1 the other, row 2 same as 0 — feels alive
+        const dir = (r === 1) ? -1 : 1;
+        const active = ((ph[r] + step * dir) % total + total) % total;
+        rowWindows[r].track.style.transform = 'translateY(-' + (active * 100) + '%)';
+      }
+    }
+  }
+
+  applyStep(0);
+  updateFromScroll();
+
+  let raf = null;
+  window.addEventListener('scroll', () => {
+    if (raf) return;
+    raf = requestAnimationFrame(() => {
+      updateFromScroll();
+      raf = null;
+    });
+  }, { passive: true });
+
+  // ============ Aleatorizar ============
+  document.getElementById('randBtn').addEventListener('click', () => {
+    regenPhases();
+    phaseSeed = Math.floor(Math.random() * 9999);
+    document.querySelectorAll('.col').forEach((el, i) => {
+      el.animate(
+        [{ filter: 'brightness(1.4) saturate(0.4)' }, { filter: 'brightness(1) saturate(1)' }],
+        { duration: 600 + i*40, easing: 'cubic-bezier(.7,0,.2,1)' }
+      );
+    });
+    applyStep(currentStep);
+    updateFromScroll();
+  });
+
+  // ============ Total combinations ============
+  const totalCombos = ROWS[0].length * ROWS[1].length * ROWS[2].length;
+  // per column independently × 6 columns (cap visually)
+  const grandTotal = Math.pow(totalCombos, 1) * Math.pow(COLS, 2); // pseudo
+  document.getElementById('comboTotal').textContent =
+    '/ Posibles ' + (totalCombos * 1000).toLocaleString('es-ES');
+
+})();
+</script>
+</body>
+</html>

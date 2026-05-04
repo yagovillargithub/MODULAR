@@ -1,0 +1,320 @@
+@page "/ventas"
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@using ModularKitchen.Data
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject NavigationManager Nav
+
+<PageTitle>MODULAR · Diseño modular que encaja contigo</PageTitle>
+
+<div class="vt-page">
+
+    <header class="vt-header">
+        <a class="vt-logo" href="/ventas">
+            <span class="cube">
+                <svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true">
+                    <g fill="none" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round">
+                        <path d="M16 4 L28 10 L28 22 L16 28 L4 22 L4 10 Z" fill="#fff"/>
+                        <path d="M16 4 L16 16 L4 10" />
+                        <path d="M16 16 L28 10" />
+                        <path d="M16 16 L16 28" />
+                    </g>
+                </svg>
+            </span>
+            <span class="logotype">
+                <strong>MODULAR</strong>
+                <small>Cocina.Baño.Placard</small>
+            </span>
+        </a>
+
+        <nav class="vt-nav">
+            <a>PRODUCTOS <span class="caret">▾</span></a>
+            <a>CÓMO FUNCIONA</a>
+            <a>PROYECTOS</a>
+            <a>NOSOTROS</a>
+            <a>CONTACTO</a>
+        </nav>
+
+        <button class="vt-cta-btn">COTIZA TU ESPACIO</button>
+    </header>
+
+    <section class="vt-hero">
+        <button class="vt-arrow vt-arrow-l" aria-label="Anterior">‹</button>
+        <button class="vt-arrow vt-arrow-r" aria-label="Siguiente">›</button>
+
+        <div class="vt-hero-grid">
+            <div class="vt-hero-img big" style="background-image:url('https://picsum.photos/seed/kitchen-modular-01/900/620')"></div>
+            <div class="vt-hero-img" style="background-image:url('https://picsum.photos/seed/closet-modular-02/440/620')"></div>
+            <div class="vt-hero-img" style="background-image:url('https://picsum.photos/seed/bathroom-modular-03/440/620')"></div>
+        </div>
+
+        <div class="vt-hero-copy">
+            <h1>Diseño modular<br />que encaja contigo</h1>
+            <p class="vt-hero-tags">Cocina <span class="dot">·</span> Baño <span class="dot">·</span> Placard</p>
+            <button class="vt-cta-btn">EXPLORAR MÓDULOS</button>
+        </div>
+
+        <div class="vt-hero-dots">
+            <span class="active"></span><span></span><span></span><span></span>
+        </div>
+    </section>
+
+    <section class="vt-steps">
+        <h2 class="vt-section-title">Sin vueltas. Así de simple.</h2>
+        <div class="vt-steps-grid">
+            <div class="vt-step">
+                <div class="vt-step-icon">
+                    <span class="vt-num">1</span>
+                    <svg viewBox="0 0 48 48" width="48" height="48"><g fill="none" stroke="#1a1a1a" stroke-width="1.5"><rect x="8" y="8" width="32" height="32" rx="2"/><path d="M8 24h32M24 8v32"/></g></svg>
+                </div>
+                <h3>Elegí el módulo</h3>
+                <p>Seleccioná el mueble que necesitás según tu espacio y necesidades.</p>
+            </div>
+            <div class="vt-step">
+                <div class="vt-step-icon">
+                    <span class="vt-num">2</span>
+                    <svg viewBox="0 0 48 48" width="48" height="48"><g fill="none" stroke="#1a1a1a" stroke-width="1.5"><path d="M6 32 L24 14 L42 32 L24 42 Z"/><path d="M14 26l4 4M22 18l4 4M30 26l4 4"/></g></svg>
+                </div>
+                <h3>Combiná medidas</h3>
+                <p>Adaptalo a tus medidas, acabados y necesidades.</p>
+            </div>
+            <div class="vt-step">
+                <div class="vt-step-icon">
+                    <span class="vt-num">3</span>
+                    <svg viewBox="0 0 48 48" width="48" height="48"><g fill="none" stroke="#1a1a1a" stroke-width="1.5"><rect x="4" y="14" width="24" height="18"/><path d="M28 20h10l4 6v6H28"/><circle cx="14" cy="36" r="3"/><circle cx="36" cy="36" r="3"/></g></svg>
+                </div>
+                <h3>Recibí o retirá</h3>
+                <p>Te lo entregamos o lo retirás listo para instalar.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="vt-products">
+        <h2 class="vt-section-title">Soluciones reales para espacios reales</h2>
+
+        @if (AllProducts is not null)
+        {
+            <div class="vt-filters">
+                <div class="vt-filter-row">
+                    <span class="vt-filter-label">Categoría</span>
+                    <button class="vt-cat-chip @(SelectedCategoryId is null ? "active" : "")"
+                            @onclick="@(() => SelectedCategoryId = null)">
+                        Todas
+                    </button>
+                    @foreach (var c in AllCategories!)
+                    {
+                        var isActive = SelectedCategoryId == c.Id;
+                        <button class="vt-cat-chip @(isActive ? "active" : "")"
+                                @onclick="@(() => SelectedCategoryId = c.Id)">
+                            @c.Name
+                        </button>
+                    }
+                </div>
+                <div class="vt-filter-row">
+                    <span class="vt-filter-label">Etiquetas</span>
+                    @foreach (var t in AllTags!)
+                    {
+                        var isActive = SelectedTagIds.Contains(t.Id);
+                        <button class="vt-tag-chip @(isActive ? "active" : "")"
+                                style="background:@t.Color;color:@t.TextColor"
+                                @onclick="@(() => ToggleTag(t.Id))">
+                            <span class="vt-tag-check">@(isActive ? "✓ " : "")</span>@t.Label
+                        </button>
+                    }
+                    @if (SelectedTagIds.Count > 0 || SelectedCategoryId is not null)
+                    {
+                        <button class="vt-clear" @onclick="ClearFilters">Limpiar filtros</button>
+                    }
+                </div>
+                <div class="vt-filter-meta">
+                    <span class="vt-result-count">@FilteredProducts.Count resultado@(FilteredProducts.Count == 1 ? "" : "s")</span>
+                </div>
+            </div>
+        }
+
+        <div class="vt-products-wrap">
+            <div class="vt-products-grid">
+                @if (AllProducts is null)
+                {
+                    <div class="vt-loading">Cargando catálogo…</div>
+                }
+                else if (FilteredProducts.Count == 0)
+                {
+                    <div class="vt-loading">No hay productos que coincidan con los filtros.</div>
+                }
+                else
+                {
+                    @foreach (var p in FilteredProducts)
+                    {
+                        <article class="vt-product" @onclick="@(() => GoToDetail(p.Id))">
+                            @if (p.Tags.Count > 0)
+                            {
+                                <div class="vt-badges">
+                                    @foreach (var t in p.Tags)
+                                    {
+                                        <span class="vt-badge" style="background:@t.Color;color:@t.TextColor">@t.Label</span>
+                                    }
+                                </div>
+                            }
+                            <div class="vt-product-img" style="background-image:url('@p.ImageUrl')"></div>
+                            <div class="vt-product-body">
+                                <div class="vt-product-cat">@p.Category?.Name</div>
+                                <h3>@p.Name</h3>
+                                <p class="vt-product-desc">@p.Description</p>
+                                <div class="vt-product-foot">
+                                    <span class="vt-price">$ @p.Price.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("es-AR"))</span>
+                                    <span class="vt-link">VER DETALLES ›</span>
+                                </div>
+                                <div class="vt-product-stock">
+                                    <span class="vt-dot @(p.Stock > 5 ? "ok" : p.Stock > 0 ? "low" : "out")"></span>
+                                    @(p.Stock > 0 ? $"{p.Stock} en stock" : "Agotado")
+                                </div>
+                            </div>
+                        </article>
+                    }
+                }
+            </div>
+        </div>
+    </section>
+
+    <section class="vt-features">
+        <div class="vt-feature">
+            <div class="vt-feat-icon">
+                <svg viewBox="0 0 32 32" width="22" height="22"><g fill="none" stroke="#1a1a1a" stroke-width="1.5"><circle cx="16" cy="16" r="12"/><path d="M10 16l4 4 8-8"/></g></svg>
+            </div>
+            <h4>Diseño profesional</h4>
+            <p>Proyectos pensados por expertos para aprovechar cada centímetro.</p>
+        </div>
+        <div class="vt-feature">
+            <div class="vt-feat-icon">
+                <svg viewBox="0 0 32 32" width="22" height="22"><g fill="none" stroke="#1a1a1a" stroke-width="1.5"><rect x="6" y="6" width="20" height="20"/><path d="M6 16h20M16 6v20"/></g></svg>
+            </div>
+            <h4>Optimización de espacio</h4>
+            <p>Soluciones inteligentes que se adaptan a vos y a tu hogar.</p>
+        </div>
+        <div class="vt-feature">
+            <div class="vt-feat-icon">
+                <svg viewBox="0 0 32 32" width="22" height="22"><g fill="none" stroke="#1a1a1a" stroke-width="1.5"><path d="M16 4 L26 10 L26 22 L16 28 L6 22 L6 10 Z"/></g></svg>
+            </div>
+            <h4>Materiales de calidad</h4>
+            <p>Melaminas seleccionadas, marcas confiables, terminaciones que duran.</p>
+        </div>
+        <div class="vt-feature">
+            <div class="vt-feat-icon">
+                <svg viewBox="0 0 32 32" width="22" height="22"><g fill="none" stroke="#1a1a1a" stroke-width="1.5"><circle cx="16" cy="16" r="12"/><path d="M16 8v8l5 3"/></g></svg>
+            </div>
+            <h4>Sin esperas eternas</h4>
+            <p>Producción ágil y entrega programada. Sin vueltas.</p>
+        </div>
+    </section>
+
+    <section class="vt-banner-dark">
+        <div class="vt-banner-text">
+            <h2>No vendemos muebles.<br />Diseñamos cómo vas a<br />vivir ese espacio.</h2>
+            <div class="vt-underline"></div>
+        </div>
+        <div class="vt-banner-img"
+             style="background-image:url('https://picsum.photos/seed/modular-darkroom-04/720/360')"></div>
+    </section>
+
+    <section class="vt-cta-bottom">
+        <span class="vt-cube-mini">
+            <svg viewBox="0 0 32 32" width="28" height="28"><g fill="none" stroke="#1a1a1a" stroke-width="1.5" stroke-linejoin="round"><path d="M16 4 L28 10 L28 22 L16 28 L4 22 L4 10 Z"/><path d="M16 4 L16 16 L4 10M16 16 L28 10M16 16 L16 28"/></g></svg>
+        </span>
+        <div class="vt-cta-text">
+            <h3>¿Listo para transformar tu espacio?</h3>
+            <p>Diseñá tu cocina, baño o placard en minutos.</p>
+        </div>
+        <button class="vt-cta-btn">DISEÑÁ TU ESPACIO AHORA</button>
+    </section>
+
+    <footer class="vt-footer">
+        <div class="vt-foot-grid">
+            <div class="vt-foot-brand">
+                <span class="cube">
+                    <svg viewBox="0 0 32 32" width="44" height="44"><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><path d="M16 4 L28 10 L28 22 L16 28 L4 22 L4 10 Z"/><path d="M16 4 L16 16 L4 10M16 16 L28 10M16 16 L16 28"/></g></svg>
+                </span>
+                <strong>MODULAR</strong>
+                <small>Cocina.Baño.Placard</small>
+            </div>
+            <div>
+                <h5>NAVEGACIÓN</h5>
+                <ul>
+                    <li>Productos</li>
+                    <li>Cómo funciona</li>
+                    <li>Proyectos</li>
+                    <li>Nosotros</li>
+                </ul>
+            </div>
+            <div>
+                <h5>CATEGORÍAS</h5>
+                <ul>
+                    <li>Cocina</li>
+                    <li>Placard</li>
+                    <li>Baño</li>
+                    <li>Accesorios</li>
+                </ul>
+            </div>
+            <div>
+                <h5>CONTACTO</h5>
+                <ul>
+                    <li>info@modularmadera.com.ar</li>
+                    <li>11 1234 5678</li>
+                    <li>Berazategui, Buenos Aires</li>
+                </ul>
+            </div>
+            <div>
+                <h5>SEGUINOS</h5>
+                <ul>
+                    <li>@@modularmadera</li>
+                </ul>
+            </div>
+        </div>
+        <div class="vt-foot-bot">
+            <span>© 2024 MODULAR. Todos los derechos reservados.</span>
+            <span>www.modularmadera.com.ar</span>
+        </div>
+    </footer>
+</div>
+
+@code {
+    List<Product>? AllProducts;
+    List<Category>? AllCategories;
+    List<Tag>? AllTags;
+
+    int? SelectedCategoryId;
+    HashSet<int> SelectedTagIds = new();
+
+    List<Product> FilteredProducts =>
+        AllProducts is null
+            ? new()
+            : AllProducts
+                .Where(p => SelectedCategoryId is null || p.CategoryId == SelectedCategoryId)
+                .Where(p => SelectedTagIds.Count == 0 || p.Tags.Any(t => SelectedTagIds.Contains(t.Id)))
+                .ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await using var db = await DbFactory.CreateDbContextAsync();
+        AllProducts = await db.Products
+            .Include(p => p.Category)
+            .Include(p => p.Tags)
+            .OrderByDescending(p => p.CreatedAt)
+            .ToListAsync();
+        AllCategories = await db.Categories.OrderBy(c => c.Name).ToListAsync();
+        AllTags = await db.Tags.OrderBy(t => t.Label).ToListAsync();
+    }
+
+    void ToggleTag(int tagId)
+    {
+        if (!SelectedTagIds.Add(tagId)) SelectedTagIds.Remove(tagId);
+    }
+
+    void ClearFilters()
+    {
+        SelectedTagIds.Clear();
+        SelectedCategoryId = null;
+    }
+
+    void GoToDetail(int id) => Nav.NavigateTo($"/producto/{id}");
+}

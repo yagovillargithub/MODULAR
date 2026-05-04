@@ -1,0 +1,215 @@
+@page "/"
+@rendermode InteractiveServer
+@using ModularKitchen.Models
+
+<PageTitle>MODULAR · Cocina</PageTitle>
+
+<div class="page @(Dark ? "dark" : "")"
+     style="--cols: @Columns; --gap: @(Gap)px; --radius: @(Radius)px; --stage-h: @(StageHeight)vh;">
+
+    <div class="tick tl"></div>
+    <div class="tick tr"></div>
+    <div class="tick bl"></div>
+    <div class="tick br"></div>
+
+    <nav class="nav">
+        <div class="brand">
+            <span class="dot"></span>
+            <span>MODULAR</span>
+        </div>
+        <div class="nav-links">
+            <a>Cocinas</a>
+            <a>Sistema</a>
+            <a>Materiales</a>
+            <a>Estudio</a>
+            <a>Contacto</a>
+        </div>
+        <div class="nav-right mono">
+            <span class="lang">ES <span>/ EN</span></span>
+        </div>
+    </nav>
+
+    <div class="combo mono">
+        Combinación · <span class="num">@ComboCode</span>
+        <span class="combo-sep">/ Posibles @PossibleCombos.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("es-ES"))</span>
+    </div>
+
+    <div class="hero-title">
+        <h1>Cada <em>click</em>,<br />una cocina<br />distinta.</h1>
+        <div class="sub">Sistema modular — @Columns columnas, @KitchenCatalog.Rows.Length franjas, infinitas combinaciones. Haz clic en cualquier módulo para cambiar su acabado.</div>
+    </div>
+
+    <main class="stage">
+        @for (int c = 0; c < Columns; c++)
+        {
+            int colIndex = c;
+            <div class="col">
+                @for (int r = 0; r < KitchenCatalog.Rows.Length; r++)
+                {
+                    int rowIndex = r;
+                    var row = KitchenCatalog.Rows[r];
+                    var variant = row.Variants[Selection[colIndex, rowIndex]];
+                    <div class="cell mat-@variant.Material"
+                         style="height: @(row.HeightFraction * 100)%;"
+                         title="@variant.Code · @variant.Name — click para siguiente, shift+click anterior"
+                         @onclick="@(e => CycleCell(colIndex, rowIndex, e.ShiftKey ? -1 : 1))">
+
+                        <div class="lbl">@variant.Code · @variant.Name</div>
+                        @if (rowIndex == KitchenCatalog.Rows.Length - 1)
+                        {
+                            <div class="col-idx">C@((colIndex + 1).ToString("D2"))/@Columns.ToString("D2")</div>
+                        }
+                        <div class="cell-pulse"></div>
+                    </div>
+                }
+            </div>
+        }
+    </main>
+
+    <div class="hud">
+        <div class="hud-meta">
+            <div><span class="k">SET</span>&nbsp;&nbsp;KITCHEN.LINEAR.V03</div>
+            <div><span class="k">REF</span>&nbsp;&nbsp;MOD-KIT-2026</div>
+            <div><span class="k">CLICKS</span>&nbsp;&nbsp;@ClickCount.ToString("D4")</div>
+        </div>
+        <div class="hud-actions">
+            <button class="btn" @onclick="Reset">
+                <span>Reset</span>
+            </button>
+            <button class="btn btn-accent" @onclick="Randomize">
+                <span>Aleatorizar</span>
+                <span class="x">⤬</span>
+            </button>
+        </div>
+    </div>
+
+    <aside class="tweaks @(PanelOpen ? "open" : "")">
+        <div class="twk-hd">
+            <b>Tweaks</b>
+            <button class="twk-x" @onclick="@(() => PanelOpen = !PanelOpen)">@(PanelOpen ? "−" : "+")</button>
+        </div>
+        @if (PanelOpen)
+        {
+            <div class="twk-body">
+                <div class="twk-sect">Composición</div>
+
+                <div class="twk-row">
+                    <div class="twk-lbl"><span>Columnas</span><span class="twk-val">@Columns</span></div>
+                    <input type="range" class="twk-slider" min="3" max="14" step="1"
+                           value="@Columns" @oninput="OnColumnsChanged" />
+                </div>
+
+                <div class="twk-row">
+                    <div class="twk-lbl"><span>Separación</span><span class="twk-val">@(Gap)px</span></div>
+                    <input type="range" class="twk-slider" min="0" max="24" step="1"
+                           value="@Gap" @oninput="@(e => Gap = Convert.ToInt32(e.Value))" />
+                </div>
+
+                <div class="twk-row">
+                    <div class="twk-lbl"><span>Altura</span><span class="twk-val">@(StageHeight)vh</span></div>
+                    <input type="range" class="twk-slider" min="55" max="92" step="1"
+                           value="@StageHeight" @oninput="@(e => StageHeight = Convert.ToInt32(e.Value))" />
+                </div>
+
+                <div class="twk-row">
+                    <div class="twk-lbl"><span>Esquinas</span><span class="twk-val">@(Radius)px</span></div>
+                    <input type="range" class="twk-slider" min="0" max="22" step="1"
+                           value="@Radius" @oninput="@(e => Radius = Convert.ToInt32(e.Value))" />
+                </div>
+
+                <div class="twk-sect">Visualización</div>
+
+                <div class="twk-row twk-row-h">
+                    <div class="twk-lbl"><span>Tema oscuro</span></div>
+                    <button class="twk-toggle" data-on="@(Dark ? "1" : "0")" @onclick="@(() => Dark = !Dark)"><i></i></button>
+                </div>
+
+                <div class="twk-row twk-row-h">
+                    <div class="twk-lbl"><span>Etiquetas</span></div>
+                    <button class="twk-toggle" data-on="@(ShowLabels ? "1" : "0")" @onclick="@(() => ShowLabels = !ShowLabels)"><i></i></button>
+                </div>
+
+                <div class="twk-sect">Acción</div>
+                <button class="twk-btn" @onclick="Randomize">Aleatorizar todo</button>
+                <button class="twk-btn secondary" @onclick="Reset">Reset</button>
+
+                <div class="twk-sect">Atajos</div>
+                <div class="twk-help">
+                    <div><span class="kbd">click</span> siguiente acabado</div>
+                    <div><span class="kbd">shift</span>+<span class="kbd">click</span> anterior</div>
+                </div>
+            </div>
+        }
+    </aside>
+</div>
+
+@if (!ShowLabels)
+{
+    <style>.cell .lbl, .cell .col-idx { display: none; }</style>
+}
+
+@code {
+    int Columns { get; set; } = 6;
+    int Gap { get; set; } = 4;
+    int StageHeight { get; set; } = 78;
+    int Radius { get; set; } = 0;
+    bool Dark { get; set; } = false;
+    bool ShowLabels { get; set; } = true;
+    bool PanelOpen { get; set; } = true;
+
+    int[,] Selection = new int[14, 3];
+    int ClickCount;
+    Random rng = new();
+
+    protected override void OnInitialized()
+    {
+        Randomize();
+    }
+
+    void CycleCell(int col, int row, int dir)
+    {
+        var len = KitchenCatalog.Rows[row].Variants.Length;
+        Selection[col, row] = ((Selection[col, row] + dir) % len + len) % len;
+        ClickCount++;
+    }
+
+    void Randomize()
+    {
+        for (int c = 0; c < Selection.GetLength(0); c++)
+            for (int r = 0; r < KitchenCatalog.Rows.Length; r++)
+                Selection[c, r] = rng.Next(KitchenCatalog.Rows[r].Variants.Length);
+    }
+
+    void Reset()
+    {
+        for (int c = 0; c < Selection.GetLength(0); c++)
+            for (int r = 0; r < KitchenCatalog.Rows.Length; r++)
+                Selection[c, r] = 0;
+        ClickCount = 0;
+    }
+
+    void OnColumnsChanged(ChangeEventArgs e)
+    {
+        var newCols = Convert.ToInt32(e.Value);
+        // Fill new columns with random selection so they don't all look identical.
+        for (int c = Columns; c < newCols; c++)
+            for (int r = 0; r < KitchenCatalog.Rows.Length; r++)
+                Selection[c, r] = rng.Next(KitchenCatalog.Rows[r].Variants.Length);
+        Columns = newCols;
+    }
+
+    string ComboCode
+    {
+        get
+        {
+            int hash = 0;
+            for (int c = 0; c < Columns; c++)
+                for (int r = 0; r < KitchenCatalog.Rows.Length; r++)
+                    hash = hash * 31 + Selection[c, r];
+            return Math.Abs(hash % 1_000_000).ToString("D6");
+        }
+    }
+
+    long PossibleCombos =>
+        (long)Math.Pow(KitchenCatalog.TotalCombinations, Math.Min(Columns, 4));
+}

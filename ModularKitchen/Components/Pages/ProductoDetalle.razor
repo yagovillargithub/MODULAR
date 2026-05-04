@@ -1,0 +1,254 @@
+@page "/producto/{Id:int}"
+@rendermode InteractiveServer
+@using Microsoft.EntityFrameworkCore
+@using ModularKitchen.Data
+@inject IDbContextFactory<AppDbContext> DbFactory
+@inject NavigationManager Nav
+
+<PageTitle>@(Producto?.Name ?? "Producto") · MODULAR</PageTitle>
+
+<div class="vt-page">
+
+    <header class="vt-header">
+        <a class="vt-logo" href="/ventas">
+            <span class="cube">
+                <svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true">
+                    <g fill="none" stroke="#1a1a1a" stroke-width="1.6" stroke-linejoin="round">
+                        <path d="M16 4 L28 10 L28 22 L16 28 L4 22 L4 10 Z" fill="#fff" />
+                        <path d="M16 4 L16 16 L4 10" />
+                        <path d="M16 16 L28 10" />
+                        <path d="M16 16 L16 28" />
+                    </g>
+                </svg>
+            </span>
+            <span class="logotype">
+                <strong>MODULAR</strong>
+                <small>Cocina.Baño.Placard</small>
+            </span>
+        </a>
+
+        <nav class="vt-nav">
+            <a href="/ventas">PRODUCTOS</a>
+            <a>CÓMO FUNCIONA</a>
+            <a>PROYECTOS</a>
+            <a>NOSOTROS</a>
+            <a>CONTACTO</a>
+        </nav>
+
+        <button class="vt-cta-btn">COTIZA TU ESPACIO</button>
+    </header>
+
+    <div class="pd-breadcrumb">
+        <a href="/ventas">← Volver al catálogo</a>
+        @if (Producto?.Category is not null)
+        {
+            <span class="pd-sep">/</span>
+            <span class="pd-crumb-cat">@Producto.Category.Name</span>
+        }
+    </div>
+
+    @if (NotFound)
+    {
+        <div class="pd-notfound">
+            <h2>Producto no encontrado</h2>
+            <p>El producto solicitado no existe o fue retirado del catálogo.</p>
+            <a class="vt-cta-btn" href="/ventas">VOLVER AL CATÁLOGO</a>
+        </div>
+    }
+    else if (Producto is null)
+    {
+        <div class="pd-loading">Cargando producto…</div>
+    }
+    else
+    {
+        <section class="pd-hero">
+            <div class="pd-image-wrap">
+                <div class="pd-image" style="background-image:url('@Producto.ImageUrl')"></div>
+                <div class="pd-thumbs">
+                    <div class="pd-thumb active" style="background-image:url('@Producto.ImageUrl')"></div>
+                    <div class="pd-thumb" style="background-image:url('@(Producto.ImageUrl)?b1')"></div>
+                    <div class="pd-thumb" style="background-image:url('@(Producto.ImageUrl)?b2')"></div>
+                    <div class="pd-thumb" style="background-image:url('@(Producto.ImageUrl)?b3')"></div>
+                </div>
+            </div>
+
+            <div class="pd-info">
+                <div class="pd-cat">@Producto.Category?.Name</div>
+                <h1>@Producto.Name</h1>
+
+                @if (Producto.Tags.Count > 0)
+                {
+                    <div class="pd-tags">
+                        @foreach (var t in Producto.Tags)
+                        {
+                            <span class="vt-badge" style="background:@t.Color;color:@t.TextColor">@t.Label</span>
+                        }
+                    </div>
+                }
+
+                <p class="pd-desc">@Producto.Description</p>
+
+                <div class="pd-price-row">
+                    <span class="pd-price">$ @Producto.Price.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("es-AR"))</span>
+                    <span class="pd-cents">,00</span>
+                </div>
+                <div class="pd-installments">o 6 cuotas sin interés de $ @((Producto.Price / 6).ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("es-AR")))</div>
+
+                <div class="pd-stock-row">
+                    <span class="vt-dot @(Producto.Stock > 5 ? "ok" : Producto.Stock > 0 ? "low" : "out")"></span>
+                    @if (Producto.Stock > 5)
+                    {
+                        <span><strong>@Producto.Stock unidades</strong> en stock · Entrega inmediata</span>
+                    }
+                    else if (Producto.Stock > 0)
+                    {
+                        <span><strong>Últimas @Producto.Stock unidades</strong> · Stock limitado</span>
+                    }
+                    else
+                    {
+                        <span><strong>Agotado</strong> · Consultá disponibilidad</span>
+                    }
+                </div>
+
+                <div class="pd-qty-row">
+                    <span class="pd-qty-label">Cantidad</span>
+                    <div class="pd-qty">
+                        <button @onclick="@(() => Quantity = Math.Max(1, Quantity - 1))">−</button>
+                        <span>@Quantity</span>
+                        <button @onclick="@(() => Quantity = Math.Min(Math.Max(1, Producto.Stock), Quantity + 1))">+</button>
+                    </div>
+                </div>
+
+                <div class="pd-actions">
+                    <button class="vt-cta-btn pd-buy" @onclick="AddToQuote">AGREGAR A COTIZACIÓN</button>
+                    <button class="pd-secondary" @onclick="@(() => Nav.NavigateTo("/ventas"))">VER MÁS PRODUCTOS</button>
+                </div>
+
+                @if (QuoteAdded)
+                {
+                    <div class="pd-toast">✓ @Quantity × "@Producto.Name" agregado a tu cotización</div>
+                }
+
+                <div class="pd-specs">
+                    <h4>Detalles técnicos</h4>
+                    <dl>
+                        <dt>SKU</dt><dd>P-@Producto.Id.ToString("D4")</dd>
+                        <dt>Categoría</dt><dd>@Producto.Category?.Name</dd>
+                        <dt>Etiquetas</dt><dd>@(Producto.Tags.Count > 0 ? string.Join(" · ", Producto.Tags.Select(x => x.Label)) : "—")</dd>
+                        <dt>Stock</dt><dd>@Producto.Stock unidades</dd>
+                        <dt>Alta en catálogo</dt><dd>@Producto.CreatedAt.ToString("dd/MM/yyyy")</dd>
+                    </dl>
+                </div>
+            </div>
+        </section>
+
+        @if (Related is { Count: > 0 })
+        {
+            <section class="pd-related">
+                <h2 class="vt-section-title">Más en @Producto.Category?.Name</h2>
+                <div class="pd-related-grid">
+                    @foreach (var p in Related)
+                    {
+                        <article class="vt-product" @onclick="@(() => Nav.NavigateTo($"/producto/{p.Id}", forceLoad: false))">
+                            @if (p.Tags.Count > 0)
+                            {
+                                <div class="vt-badges">
+                                    @foreach (var t in p.Tags)
+                                    {
+                                        <span class="vt-badge" style="background:@t.Color;color:@t.TextColor">@t.Label</span>
+                                    }
+                                </div>
+                            }
+                            <div class="vt-product-img" style="background-image:url('@p.ImageUrl')"></div>
+                            <div class="vt-product-body">
+                                <div class="vt-product-cat">@p.Category?.Name</div>
+                                <h3>@p.Name</h3>
+                                <p class="vt-product-desc">@p.Description</p>
+                                <div class="vt-product-foot">
+                                    <span class="vt-price">$ @p.Price.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("es-AR"))</span>
+                                    <span class="vt-link">VER ›</span>
+                                </div>
+                            </div>
+                        </article>
+                    }
+                </div>
+            </section>
+        }
+    }
+
+    <footer class="vt-footer">
+        <div class="vt-foot-grid">
+            <div class="vt-foot-brand">
+                <span class="cube">
+                    <svg viewBox="0 0 32 32" width="44" height="44"><g fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><path d="M16 4 L28 10 L28 22 L16 28 L4 22 L4 10 Z"/><path d="M16 4 L16 16 L4 10M16 16 L28 10M16 16 L16 28"/></g></svg>
+                </span>
+                <strong>MODULAR</strong>
+                <small>Cocina.Baño.Placard</small>
+            </div>
+            <div>
+                <h5>NAVEGACIÓN</h5>
+                <ul><li>Productos</li><li>Cómo funciona</li><li>Proyectos</li><li>Nosotros</li></ul>
+            </div>
+            <div>
+                <h5>CATEGORÍAS</h5>
+                <ul><li>Cocina</li><li>Placard</li><li>Baño</li><li>Modular</li></ul>
+            </div>
+            <div>
+                <h5>CONTACTO</h5>
+                <ul><li>info@@modularmadera.com.ar</li><li>11 1234 5678</li><li>Berazategui, Buenos Aires</li></ul>
+            </div>
+            <div>
+                <h5>SEGUINOS</h5>
+                <ul><li>@@modularmadera</li></ul>
+            </div>
+        </div>
+        <div class="vt-foot-bot">
+            <span>© 2024 MODULAR. Todos los derechos reservados.</span>
+            <span>www.modularmadera.com.ar</span>
+        </div>
+    </footer>
+</div>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    Product? Producto;
+    List<Product>? Related;
+    bool NotFound;
+    int Quantity = 1;
+    bool QuoteAdded;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        Producto = null;
+        Related = null;
+        NotFound = false;
+        Quantity = 1;
+        QuoteAdded = false;
+
+        await using var db = await DbFactory.CreateDbContextAsync();
+        Producto = await db.Products
+            .Include(p => p.Category)
+            .Include(p => p.Tags)
+            .FirstOrDefaultAsync(p => p.Id == Id);
+
+        if (Producto is null)
+        {
+            NotFound = true;
+            return;
+        }
+
+        Related = await db.Products
+            .Include(p => p.Category)
+            .Include(p => p.Tags)
+            .Where(p => p.CategoryId == Producto.CategoryId && p.Id != Producto.Id)
+            .OrderByDescending(p => p.CreatedAt)
+            .Take(4)
+            .ToListAsync();
+    }
+
+    void AddToQuote()
+    {
+        QuoteAdded = true;
+    }
+}
